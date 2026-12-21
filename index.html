@@ -948,5 +948,9 @@ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${mode
 boot();
 })();
 </script>
-</body>
+</body><script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./asf-sw.js');
+}
+</script>
 </html>
