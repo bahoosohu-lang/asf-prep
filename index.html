@@ -835,36 +835,39 @@ const PASS=50,PR='Nadeem Muhammad Sohu',TT='JOJO TUITION CENTER';
 const $=s=>document.querySelector(s), ls=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 const esc=escapeHtml, now=()=>new Date().toISOString(), app=()=>document.getElementById('app');
 const cnt=s=>ST.filter(x=>x.s===s).length, pool=s=>{const o=[];for(let i=0;i<SJ.length;i++)if(+SJ[i]===s)o.push(i);return o;};
+const W=Math.max(1,Math.ceil(SJ.length/250));
+ACCOUNTS.forEach(a=>{if(a.planV!==3){a.progress={days:{}};a.planV=3;a.finMsg=0;}});saveAccounts();if(getCurrentAccount())STATE=getCurrentAccount().progress;
 SCHEDULE.length=0;
-for(let w=0;w<2;w++){for(let d=1;d<=5;d++)SCHEDULE.push({day:w*7+d,type:'daily',dailyDay:d,sub:d-1,week:w+1});
+for(let w=0;w<W;w++){for(let d=1;d<=5;d++)SCHEDULE.push({day:w*7+d,type:'daily',dailyDay:d,sub:d-1,week:w+1});
 SCHEDULE.push({day:w*7+6,type:'weekly_test',week:w+1});SCHEDULE.push({day:w*7+7,type:'weekly_jayza',week:w+1});}
-const nQ=e=>e.type==='daily'?Math.max(10,Math.round(.3*cnt(e.sub))):Math.round(.4*ST.length);
-entryLabel=function(e){if(e.type==='daily')return{name:'Day '+e.day+' — '+SUBN[e.sub],meta:'Class + '+nQ(e)+' MCQ test (30%)'};
-if(e.type==='weekly_test')return{name:'Day '+e.day+' — Weekly Test',meta:nQ(e)+' MCQs (40% of all 5 days)'};
-return{name:'Day '+e.day+' — Revision',meta:'One-liner revision only'};};
-buildQuizForDay=function(day){const e=entryFor(day);const p=e.type==='daily'?pool(e.sub):ALL_Q.map((q,i)=>i);
-return buildQuizFromIndices(sampleWithout(p,Math.min(nQ(e),p.length),null));};
+const part=(arr,w)=>{const n=Math.ceil(arr.length/W);return arr.slice(w*n,(w+1)*n);};
+const qs=(w,s)=>part(pool(s),w-1),items=(w,s)=>part(ST.filter(x=>x.s===s),w-1),wq=w=>[0,1,2,3,4].flatMap(s=>qs(w,s));
+const wit=w=>[0,1,2,3,4].flatMap(s=>items(w,s));
+const nQ=e=>e.type==='daily'?qs(e.week,e.sub).length:Math.round(.4*wq(e.week).length);
+entryLabel=function(e){const w='Week '+e.week+' • ';if(e.type==='daily')return{name:'Day '+e.day+' — '+SUBN[e.sub],meta:w+'Class + '+nQ(e)+' MCQ test'};
+if(e.type==='weekly_test')return{name:'Day '+e.day+' — Weekly Test',meta:w+nQ(e)+' MCQs (40% of this week)'};
+return{name:'Day '+e.day+' — Revision',meta:w+'One-liner revision only'};};
+buildQuizForDay=function(day){const e=entryFor(day);const idx=e.type==='daily'?qs(e.week,e.sub).slice():sampleWithout(wq(e.week),nQ(e),null);return buildQuizFromIndices(shuffle(idx));};
 isUnlocked=function(day){const a=getCurrentAccount();if(a&&!a.active)return day===1;
 return day===1||!!(STATE.days[day-1]&&STATE.days[day-1].done);};
 function msg(a,f,t){(a.chat=a.chat||[]).push({f,t,d:now()});}
-function tr(l,i){const t=ST.filter(x=>x.s===i).map(x=>x.q+' — '+x.a).join('\n').slice(0,2800);
-window.open('https://translate.google.com/?sl=en&tl='+l+'&text='+encodeURIComponent(t)+'&op=translate','_blank');}
-window.xtr=tr;
-function oneLiners(sub){const ts=[...new Set(ST.filter(x=>x.s===sub).map(x=>x.t))];
-return ts.map(t=>`<div class="section-label">${esc(t)}</div>`+ST.filter(x=>x.s===sub&&x.t===t).map(x=>`<div class="rec-row"><span><b>${esc(x.q)}</b><br>${esc(x.a)}</span></div>`).join('')).join('');}
-const trBtns=i=>`<div style="display:flex;gap:8px;margin:10px 0"><button class="btn ghost block" onclick="xtr('sd',${i})">سنڌي</button><button class="btn ghost block" onclick="xtr('ur',${i})">اردو</button></div>`;
+window.xtr=function(l,w,s){const L=w?(s>=0?items(w,s):wit(w)):ST.filter(x=>x.s===s);
+const t=L.map(x=>x.q+' — '+x.a).join('\n').slice(0,2800);window.open('https://translate.google.com/?sl=en&tl='+l+'&text='+encodeURIComponent(t)+'&op=translate','_blank');};
+function oneLiners(list){const ts=[...new Set(list.map(x=>x.t))];
+return ts.map(t=>`<div class="section-label">${esc(t)}</div>`+list.filter(x=>x.t===t).map(x=>`<div class="rec-row"><span><b>${esc(x.q)}</b><br>${esc(x.a)}</span></div>`).join('')).join('');}
+const trBtns=(w,s)=>`<div style="display:flex;gap:8px;margin:10px 0"><button class="btn ghost block" onclick="xtr('sd',${w},${s})">سنڌي</button><button class="btn ghost block" onclick="xtr('ur',${w},${s})">اردو</button></div>`;
 startDay=function(day){const a=getCurrentAccount(),e=entryFor(day);
 if(a&&!a.active&&day>1){alert('Your account is inactive. Please contact the owner to start the course.');return;}
 CURRENT_DAY=day;app().innerHTML=head()+`<div class="section-label">${esc(entryLabel(e).name)}</div>`+
-(e.type==='daily'?trBtns(e.sub)+oneLiners(e.sub)+`<button class="btn block" style="margin-top:12px" onclick="xrun(${day})">Start MCQ Test (${nQ(e)})</button>`
-:e.type==='weekly_test'?`<div class="rec-row"><span>Overall test: ${nQ(e)} MCQs from all 5 days of this week.</span></div><button class="btn block" onclick="xrun(${day})">Start Weekly Test</button>`
-:[0,1,2,3,4].map(i=>`<div class="section-label">${SUBN[i]}</div>`+trBtns(i)).join('')+ST.map(x=>`<div class="rec-row"><span><b>${esc(x.q)}</b><br>${esc(x.a)}</span></div>`).join('')+`<button class="btn block" style="margin-top:12px" onclick="xrev(${day})">Mark Revision Done</button>`)
+(e.type==='daily'?trBtns(e.week,e.sub)+oneLiners(items(e.week,e.sub))+`<button class="btn block" style="margin-top:12px" onclick="xrun(${day})">Start MCQ Test (${nQ(e)})</button>`
+:e.type==='weekly_test'?`<div class="rec-row"><span>Overall test: ${nQ(e)} MCQs from the 5 class days of Week ${e.week}.</span></div><button class="btn block" onclick="xrun(${day})">Start Weekly Test</button>`
+:trBtns(e.week,-1)+oneLiners(wit(e.week))+`<button class="btn block" style="margin-top:12px" onclick="xrev(${day})">Mark Revision Done</button>`)
 +`<button class="btn ghost block" style="margin-top:10px" onclick="renderHome()">Back</button>`;};
 window.xrun=d=>{CURRENT_DAY=d;QUIZ=buildQuizForDay(d);Q_INDEX=0;SCORE=0;renderQuiz();};
 window.xrev=d=>{STATE.days[d]={done:true,score:0,total:0,rev:true,finishedAt:now()};saveState();renderHome();};
 const grade=p=>p>=80?'A':p>=70?'B':p>=60?'C':p>=50?'D':'F';
-function res(a){let s=0,t=0,n=0;const D=(a.progress&&a.progress.days)||{};for(let d=1;d<=14;d++)if(D[d]&&D[d].done){s+=D[d].score;t+=D[d].total;n++;}
-const p=t?Math.round(100*s/t):0;return{s,t,p,n,fin:n>=14,pass:p>=PASS,g:grade(p),D};}
+function res(a){let s=0,t=0,n=0;const D=(a.progress&&a.progress.days)||{};for(let d=1;d<=SCHEDULE.length;d++)if(D[d]&&D[d].done){s+=D[d].score;t+=D[d].total;n++;}
+const p=t?Math.round(100*s/t):0;return{s,t,p,n,fin:n>=SCHEDULE.length,pass:p>=PASS,g:grade(p),D};}
 finishDay=function(){const total=QUIZ.length,a=getCurrentAccount(),e=entryFor(CURRENT_DAY),L=entryLabel(e);
 STATE.days[CURRENT_DAY]={done:true,score:SCORE,total,indices:QUIZ.map(i=>i.globalIndex),finishedAt:now()};
 const p=Math.round(100*SCORE/total),ok=p>=PASS;
@@ -880,14 +883,14 @@ document.querySelectorAll('.subtitle').forEach(e=>{if(/Airport Security/.test(e.
 const wrap=n=>{const o=window[n]||eval(n);return function(){const r=o.apply(this,arguments);brand();return r;};};
 const _rh=renderHome;renderHome=function(t){_rh(t);brand();const a=getCurrentAccount();if(!a)return;
 const un=(a.chat||[]).length-(a.seen||0),r=res(a);
-const bar=`<div style="margin:10px 0;display:flex;flex-wrap:wrap;gap:8px"><span class="score-pill" style="background:${a.active?'#1d5f3a':'#7a2a2a'}">${a.active?'ACTIVE':'INACTIVE — demo class only'}</span>${a.fee==='due'?'<span class="score-pill" style="background:#8a6d1a">Fee due</span>':''}</div>
+const bar=`<div style="margin:10px 0;display:flex;flex-wrap:wrap;gap:8px"><span class="score-pill" style="color:#fff;background:${a.active?'#1d5f3a':'#7a2a2a'}">${a.active?'ACTIVE':'INACTIVE — demo class only'}</span>${a.fee==='due'?'<span class="score-pill" style="color:#fff;background:#8a6d1a">Fee due</span>':''}</div>
 <div style="display:flex;gap:8px"><button class="btn ghost block" onclick="xstudy()">📖 Study Room</button><button class="btn ghost block" onclick="xchat()">💬 Chat${un>0?' ('+un+')':''}</button></div>
 ${r.fin&&a.active?`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn block" onclick="xdoc('${a.id}','cert')">🎓 Certificate</button><button class="btn ghost block" onclick="xdoc('${a.id}','report')">📄 Report Card</button></div>`:''}`;
 const tb=$('.tabbar');if(tb)tb.insertAdjacentHTML('beforebegin',bar);};
 renderAuth=wrap('renderAuth');
 window.xstudy=function(){const a=getCurrentAccount();app().innerHTML=head()+'<div class="section-label">📖 Study Room — One-Liners</div>'+SUBN.map((n,i)=>{const lock=!a.active&&i>0;
 return `<div class="subj-card" ${lock?'style="opacity:.45"':`onclick="xsub(${i})"`}><div class="icon">${lock?'🔒':'📘'}</div><div class="info"><div class="sname">${n} (${cnt(i)})</div><div class="smeta">${lock?'Locked — account inactive':'Topic-wise one-liners with answers'}</div></div></div>`;}).join('')+'<button class="btn ghost block" style="margin-top:10px" onclick="renderHome()">Back</button>';};
-window.xsub=i=>{app().innerHTML=head()+`<div class="section-label">${SUBN[i]}</div>`+trBtns(i)+oneLiners(i)+'<button class="btn ghost block" style="margin-top:10px" onclick="xstudy()">Back</button>';};
+window.xsub=i=>{app().innerHTML=head()+`<div class="section-label">${SUBN[i]}</div>`+trBtns(0,i)+oneLiners(ST.filter(x=>x.s===i))+'<button class="btn ghost block" style="margin-top:10px" onclick="xstudy()">Back</button>';};
 function thread(a,who){return (a.chat||[]).map(m=>{const mine=who==='owner'?m.f==='owner':m.f==='cand';return`<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'}"><div style="max-width:84%;background:${m.f==='sys'?'rgba(212,175,55,.15)':mine?'#1d5f3a':'rgba(255,255,255,.08)'};border:1px solid rgba(212,175,55,.3);border-radius:12px;padding:8px 10px;margin:4px 0;font-size:13px;white-space:pre-wrap">${esc(m.t)}<div style="font-size:10px;opacity:.6;margin-top:3px">${new Date(m.d).toLocaleString()}</div></div></div>`;}).join('')||'<div class="rec-row"><span>No messages yet.</span></div>';}
 const box=(who,id)=>`<div style="display:flex;gap:8px;margin-top:10px"><input id="cm" placeholder="Type a message…" style="flex:1"><button class="btn" onclick="xsend('${who}','${id}')">Send</button></div>`;
 window.xchat=function(){const a=getCurrentAccount();a.seen=(a.chat||[]).length;saveAccounts();app().innerHTML=head()+'<div class="section-label">💬 Chat with Jojo Tuition Center</div>'+thread(a,'cand')+box('cand',a.id)+'<button class="btn ghost block" style="margin-top:10px" onclick="renderHome()">Back</button>';window.scrollTo(0,document.body.scrollHeight);};
@@ -905,10 +908,10 @@ window.xfee=id=>{const a=ACCOUNTS.find(x=>x.id===id);msg(a,'sys',feeMsg(a));save
 window.xfeeall=()=>{ACCOUNTS.filter(a=>a.fee!=='paid').forEach(a=>msg(a,'sys',feeMsg(a)));saveAccounts();alert('Fee reminder sent to all unpaid candidates.');};
 window.xpaid=id=>{const a=ACCOUNTS.find(x=>x.id===id);a.fee=a.fee==='paid'?'due':'paid';if(a.fee==='paid')msg(a,'sys','✅ Fee received. Thank you! — '+TT);saveAccounts();renderAdminDashboard();};
 renderAdminDashboard=function(){const rows=ACCOUNTS.map(a=>{const r=res(a);return`<div class="day" style="flex-wrap:wrap"><img src="${a.photo}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);flex:none">
-<div class="info"><div class="dname">${esc(a.name)} <span class="score-pill" style="background:${a.active?'#1d5f3a':'#7a2a2a'}">${a.active?'ACTIVE':'INACTIVE'}</span></div>
+<div class="info"><div class="dname">${esc(a.name)} <span class="score-pill" style="color:#fff;background:${a.active?'#1d5f3a':'#7a2a2a'}">${a.active?'ACTIVE':'INACTIVE'}</span></div>
 <div class="dmeta">CNIC: ${esc(a.cnic)} • DOB: ${esc(a.dob)} • Caste: ${esc(a.caste)}</div>
 <div class="dmeta">🔑 Name: <b>${esc(a.name)}</b> • Password: <b>${esc(a.password)}</b></div>
-<div class="dmeta">Score: ${r.s}/${r.t} (${r.p}%) • ${r.n}/14 days • Fee: ${a.fee==='paid'?'Paid':'Due'}${r.fin?' • Course finished':''}</div></div>
+<div class="dmeta">Score: ${r.s}/${r.t} (${r.p}%) • ${r.n}/${SCHEDULE.length} days • Fee: ${a.fee==='paid'?'Paid':'Due'}${r.fin?' • Course finished':''}</div></div>
 <div style="width:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
 <button class="btn" onclick="xtog('${a.id}')">${a.active?'Set Inactive':'Set Active'}</button><button class="btn ghost" onclick="xpw('${a.id}')">Change password</button>
 <button class="btn ghost" onclick="xochat('${a.id}')">💬 Chat</button><button class="btn ghost" onclick="xfee('${a.id}')">Fee reminder</button><button class="btn ghost" onclick="xpaid('${a.id}')">${a.fee==='paid'?'Mark due':'Mark paid'}</button>
@@ -919,7 +922,7 @@ app().innerHTML=head()+`<div class="badge-row"><div style="flex:1"><div class="o
 <div class="section-label">Candidate Records</div>${rows}<div style="display:flex;gap:10px;margin-top:14px"><button class="btn ghost block" onclick="downloadCsv()">Export CSV</button><button class="btn block" onclick="downloadPdf()">Download PDF</button></div><div class="footer-note">${OWNER_NAME} • ${OWNER_PHONE}</div>`;brand();};
 function sign(){const s=ls('jojo_sign');return(s?`<img src="${s}" style="height:46px">`:`<div style="font:italic 30px 'Brush Script MT','Segoe Script',cursive;color:#1b2a49">${PR}</div>`)+`<div style="border-top:1.5px solid #1b2a49;padding-top:3px;font-size:12px;font-weight:700">Principal — ${PR}</div><div style="font-size:11px">${TT}</div>`;}
 window.xdoc=function(id,mode){const a=ACCOUNTS.find(x=>x.id===id),r=res(a);
-if(mode==='cert'&&!r.fin){alert('Certificate is available after all 14 days are completed.');return;}
+if(mode==='cert'&&!r.fin){alert('Certificate is available after all '+SCHEDULE.length+' days are completed.');return;}
 const land=mode==='cert',lg=logo(land?120:70,'d'),dt=new Date().toLocaleDateString('en-GB');
 const css=`@page{size:A4 ${land?'landscape':'portrait'};margin:0}*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;color:#1b2a49;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg{position:relative;width:${land?'297mm':'210mm'};height:${land?'210mm':'297mm'};padding:9mm;overflow:hidden}
@@ -932,11 +935,13 @@ table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}td,th{bo
 const top=`<div class="wm">${logo(land?420:380,'w')}</div><div class="in">${lg}<h1>${TT}</h1><div style="font-size:12px">ASF Corporal Test Preparation • Contact ${OWNER_PHONE}</div>`;
 let body;
 if(land)body=top+`<h2>CERTIFICATE OF COMPLETION</h2><p style="font-size:21px;margin:22px 0 8px">This is to certify that</p><div style="font:italic bold 56px Georgia;color:#c0392b;border-bottom:2px solid #d4af37;display:inline-block;padding:0 30px">${esc(a.name)}</div>
-<p style="font-size:21px;margin:18px 50px;line-height:1.5">CNIC ${esc(a.cnic)} has successfully completed the 2-week <b>ASF Corporal Test Preparation Course</b> with an overall score of <b>${r.s}/${r.t} (${r.p}%)</b>, Grade <b>${r.g}</b>.</p>
+<p style="font-size:21px;margin:18px 50px;line-height:1.5">CNIC ${esc(a.cnic)} has successfully completed the ${W}-week <b>ASF Corporal Test Preparation Course</b> with an overall score of <b>${r.s}/${r.t} (${r.p}%)</b>, Grade <b>${r.g}</b>.</p>
 <p style="font-size:17px">Result: <b style="color:${r.pass?'#1d8348':'#c0392b'}">${r.pass?'PASSED':'NOT PASSED'}</b> • Date: ${dt} • Cert No: JTC-${a.id.slice(-5).toUpperCase()}</p><div class="sg"><div>${esc(a.name)}<div style="border-top:1.5px solid #1b2a49;font-size:12px">Candidate</div></div><div>${sign()}</div></div></div>`;
-else{const T=SCHEDULE.map(e=>{const d=r.D[e.day];return`<tr><td>${e.day}</td><td>${esc(entryLabel(e).name.replace(/^Day \d+ — /,''))}</td><td>${d&&d.done?(d.total?d.score+'/'+d.total:'Revised'):'—'}</td><td>${d&&d.total?Math.round(100*d.score/d.total)+'%':'—'}</td></tr>`;}).join('');
-body=top+`<h2>${mode==='report'?'FINAL REPORT CARD':'STUDENT PROFORMA'}</h2></div><div style="position:relative;z-index:2;display:flex;gap:12px;align-items:center;margin-top:6px"><img src="${a.photo}" style="width:90px;height:105px;object-fit:cover;border:3px solid #d4af37"><table style="margin:0"><tr><th>Name</th><td>${esc(a.name)}</td><th>CNIC</th><td>${esc(a.cnic)}</td></tr><tr><th>Date of birth</th><td>${esc(a.dob)}</td><th>Caste</th><td>${esc(a.caste)}</td></tr><tr><th>Admission</th><td>${new Date(a.createdAt).toLocaleDateString('en-GB')}</td><th>Fee</th><td>${a.fee==='paid'?'Paid':'Due'}</td></tr><tr><th>Status</th><td>${a.active?'Active':'Inactive'}</td><th>Course</th><td>${r.fin?'Finished':r.n+'/14 days'}</td></tr></table></div>
-<table style="position:relative;z-index:2"><tr><th>Day</th><th>Class / Test</th><th>Score</th><th>%</th></tr>${T}</table>
+else{const cell=d=>{const x=r.D[d];return x&&x.done?(x.total?x.score+'/'+x.total:'✓'):'—';};
+const T=Array.from({length:W},(_,w)=>{let s=0,t=0;for(let d=w*7+1;d<=w*7+6;d++){const x=r.D[d];if(x&&x.done){s+=x.score;t+=x.total;}}
+return`<tr><td>${w+1}</td>${[1,2,3,4,5,6,7].map(k=>`<td>${cell(w*7+k)}</td>`).join('')}<td>${t?Math.round(100*s/t)+'%':'—'}</td></tr>`;}).join('');
+body=top+`<h2>${mode==='report'?'FINAL REPORT CARD':'STUDENT PROFORMA'}</h2></div><div style="position:relative;z-index:2;display:flex;gap:12px;align-items:center;margin-top:6px"><img src="${a.photo}" style="width:90px;height:105px;object-fit:cover;border:3px solid #d4af37"><table style="margin:0"><tr><th>Name</th><td>${esc(a.name)}</td><th>CNIC</th><td>${esc(a.cnic)}</td></tr><tr><th>Date of birth</th><td>${esc(a.dob)}</td><th>Caste</th><td>${esc(a.caste)}</td></tr><tr><th>Admission</th><td>${new Date(a.createdAt).toLocaleDateString('en-GB')}</td><th>Fee</th><td>${a.fee==='paid'?'Paid':'Due'}</td></tr><tr><th>Status</th><td>${a.active?'Active':'Inactive'}</td><th>Course</th><td>${r.fin?'Finished':r.n+'/'+SCHEDULE.length+' days'}</td></tr></table></div>
+<table style="position:relative;z-index:2"><tr><th>Week</th><th>Islamic</th><th>Pakistan</th><th>GK</th><th>Science</th><th>Other</th><th>Test</th><th>Rev.</th><th>%</th></tr>${T}</table>
 <div style="position:relative;z-index:2;margin-top:8px;font-size:13px"><b>Overall: ${r.s}/${r.t} (${r.p}%) • Grade ${r.g} • ${r.pass?'PASS':'FAIL'}</b></div><div class="sg" style="position:relative;z-index:2"><div>${esc(a.name)}<div style="border-top:1.5px solid #1b2a49;font-size:12px">Candidate</div></div><div>${sign()}</div></div>`;}
 const w=window.open('','_blank');if(!w){alert('Please allow pop-ups to open the PDF.');return;}
 w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${mode}-${esc(a.name)}</title><style>${css}</style></head><body><div class="pg"><div class="bd">${body}</div></div><script>setTimeout(function(){print()},700)<\/script></body></html>`);w.document.close();};
