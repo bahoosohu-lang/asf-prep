@@ -952,8 +952,8 @@ boot();
 (function(){
 /* ===== FIREBASE CONFIG: paste your values between the quotes ===== */
 const FB=window.__FBCFG||{apiKey:"AIzaSyBUW6gDpE1TlKtobhgVf7VlVGrQTSSwTHc",authDomain:"jojo-nthp.firebaseapp.com",projectId:"jojo-nthp",storageBucket:"jojo-nthp.firebasestorage.app",messagingSenderId:"94938294367",appId:"1:94938294367:web:28f9f18cd5ac6f95f953ea"};
-const tag=document.createElement('div');tag.id='sy';tag.style.cssText='position:fixed;right:8px;bottom:8px;z-index:99;font:11px sans-serif;background:#0008;color:#fff;padding:3px 8px;border-radius:10px';document.body.appendChild(tag);
-const st=t=>{tag.textContent=t;};
+const tag=document.createElement('div');tag.id='sy';tag.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;pointer-events:none;opacity:.8;font:11px sans-serif;background:#0008;color:#fff;padding:3px 8px;border-radius:10px';document.body.appendChild(tag);
+const st=t=>{tag.textContent=t;tag.style.background=/Synced/.test(t)?'#1d8348':/Connecting/.test(t)?'#b7791f':'#b03a2e';tag.style.opacity=1;};
 if(!FB.apiKey){st('☁ Sync not set up');return;}
 st('☁ Connecting…');
 const V='https://www.gstatic.com/firebasejs/10.12.2/',ld=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=j;document.head.appendChild(s);});
@@ -986,7 +986,8 @@ const r=c.doc.data(),i=ACCOUNTS.findIndex(x=>x.id===id);
 if(i<0){ACCOUNTS.push(r);last[id]=sig(r);ch=true;}
 else{const m=merge(ACCOUNTS[i],r);if(sig(m)!==sig(ACCOUNTS[i])){ACCOUNTS[i]=m;ch=true;}last[id]=sig(r);if(sig(m)!==sig(r)){last[id]=null;}}});
 if(ch){_sa();refresh();}push();st('☁ Synced');},e=>st('☁ '+(e&&e.code?e.code:'Offline')));
-meta.onSnapshot(d=>{const m=d.data();if(!m)return;let ch=false;['jojo_logo','jojo_sign'].forEach(k=>{if(m[k]&&localStorage.getItem(k)!==m[k]){try{localStorage.setItem(k,m[k]);ch=true;}catch(e){}}});if(ch)refresh();});
+meta.onSnapshot(d=>{const m=d.data()||{};let ch=false;const up={};['jojo_logo','jojo_sign'].forEach(k=>{const l=localStorage.getItem(k);if(m[k]){if(l!==m[k]){try{localStorage.setItem(k,m[k]);ch=true;}catch(e){}}}else if(l)up[k]=l;});
+if(Object.keys(up).length)meta.set(up,{merge:true});if(ch)refresh();});
 const _xup=window.xup;window.xup=function(k){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{localStorage.setItem(k,r.result);}catch(e){alert('Image too large');return;}meta.set({[k]:r.result},{merge:true});renderAdminDashboard();};r.readAsDataURL(f);};i.click();};
 const _o=window.xochat;window.xochat=function(id){window.__oc=id;_o(id);};
 const _x=window.xchat;window.xchat=function(){window.__oc=null;_x();};
