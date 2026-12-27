@@ -388,7 +388,7 @@ function onPhotoSelected(input){
   reader.readAsDataURL(file);
 }
 
-function submitSignup(){
+function submitSignup(){ if(!window.authReady)return later('submitSignup');
   const name = document.getElementById('suName').value.trim();
   const dob = document.getElementById('suDob').value;
   const caste = document.getElementById('suCaste').value.trim();
@@ -418,8 +418,11 @@ function submitSignup(){
   renderHome();
 }
 
-function submitCandidateLogin(){ alert('Connecting… try again'); }
-function submitAdminLogin(){ alert('Connecting… try again'); }
+let waiting=false;
+function later(n){ if(waiting)return; waiting=true; alert('Connecting… please wait. Login will continue by itself.'); let t=0;
+const iv=setInterval(()=>{ if(window.authReady){clearInterval(iv);waiting=false;window[n]();} else if(++t>120){clearInterval(iv);waiting=false;alert('Could not connect. Open the app link in Chrome and check internet.');} },500); }
+function submitCandidateLogin(){ later('submitCandidateLogin'); }
+function submitAdminLogin(){ later('submitAdminLogin'); }
 function signOut(){
   SESSION = null;
   saveSession();
@@ -986,6 +989,7 @@ const d=s.docs[0].data();d.cl=1;let a=ACCOUNTS.find(x=>x.id===d.id);if(!a){ACCOU
 SESSION={role:'candidate',id:a.id};saveSession();STATE=a.progress=a.progress||{days:{}};renderHome();}catch(e){fail(e);}};
 submitAdminLogin=async function(){if(val('adName').trim().toLowerCase()!==ADMIN_NAME.toLowerCase())return alert('Incorrect admin name.');
 try{await auth.signInWithEmailAndPassword(OWNER,val('adPass'));SESSION={role:'admin'};saveSession();renderAdminDashboard();}catch(e){fail(e);}};
+window.authReady=true;
 const signup=submitSignup;
 submitSignup=async function(){const name=val('suName').trim(),p=val('suPass');if(!name||p.length<6||p!==val('suPass2'))return alert('Enter name and matching passwords of 6+ characters.');
 try{const c=await auth.createUserWithEmailAndPassword(await mail(name),p),n=ACCOUNTS.length;signup();
