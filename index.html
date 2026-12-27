@@ -146,7 +146,6 @@ const AVATAR = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEA
 const OWNER_NAME = "Nadeem Muhammad Sohu";
 const OWNER_PHONE = "03413113193";
 const ADMIN_NAME = "Nadeem";
-const ADMIN_PASSWORD = "Jojo@123";
 const PER_DAY = 50;
 const WEEKLY_COUNT = 25;
 const ACCOUNTS_KEY = "asf_accounts_v1";
@@ -419,31 +418,8 @@ function submitSignup(){
   renderHome();
 }
 
-function submitCandidateLogin(){
-  const name = document.getElementById('liName').value.trim();
-  const pass = document.getElementById('liPass').value;
-  const acc = ACCOUNTS.find(a=>a.name.toLowerCase()===name.toLowerCase() && a.password===pass);
-  if(!acc){ alert('Incorrect name or password.'); return; }
-  SESSION = { role:'candidate', id: acc.id };
-  saveSession();
-  STATE = acc.progress || { days:{} };
-  acc.progress = STATE;
-  saveAccounts();
-  renderHome();
-}
-
-function submitAdminLogin(){
-  const name = document.getElementById('adName').value.trim();
-  const pass = document.getElementById('adPass').value;
-  if(name.toLowerCase()===ADMIN_NAME.toLowerCase() && pass.trim()===ADMIN_PASSWORD){
-    SESSION = { role:'admin' };
-    saveSession();
-    renderAdminDashboard();
-  } else {
-    alert('Incorrect admin name or password.');
-  }
-}
-
+function submitCandidateLogin(){ alert('Connecting… try again'); }
+function submitAdminLogin(){ alert('Connecting… try again'); }
 function signOut(){
   SESSION = null;
   saveSession();
@@ -893,7 +869,8 @@ window.xsub=i=>{app().innerHTML=head()+`<div class="section-label">${SUBN[i]}</d
 function thread(a,who){return (a.chat||[]).map(m=>{const mine=who==='owner'?m.f==='owner':m.f==='cand';return`<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'}"><div style="max-width:84%;background:${m.f==='sys'?'rgba(212,175,55,.15)':mine?'#1d5f3a':'rgba(255,255,255,.08)'};border:1px solid rgba(212,175,55,.3);border-radius:12px;padding:8px 10px;margin:4px 0;font-size:13px;white-space:pre-wrap">${esc(m.t)}<div style="font-size:10px;opacity:.6;margin-top:3px">${new Date(m.d).toLocaleString()}</div></div></div>`;}).join('')||'<div class="rec-row"><span>No messages yet.</span></div>';}
 const box=(who,id)=>`<div style="display:flex;gap:8px;margin-top:10px"><input id="cm" placeholder="Type a message…" style="flex:1"><button class="btn" onclick="xsend('${who}','${id}')">Send</button></div>`;
 window.xchat=function(){const a=getCurrentAccount();a.seen=(a.chat||[]).length;saveAccounts();app().innerHTML=head()+'<div class="section-label">💬 Chat with Jojo Tuition Center</div>'+thread(a,'cand')+box('cand',a.id)+'<button class="btn ghost block" style="margin-top:10px" onclick="renderHome()">Back</button>';window.scrollTo(0,document.body.scrollHeight);};
-window.xochat=function(id){const a=ACCOUNTS.find(x=>x.id===id);app().innerHTML=head()+`<div class="section-label">💬 ${esc(a.name)}</div>`+thread(a,'owner')+box('owner',id)+'<button class="btn ghost block" style="margin-top:10px" onclick="renderAdminDashboard()">Back</button>';};
+window.xochat=function(id){const a=ACCOUNTS.find(x=>x.id===id);app().innerHTML=head()+`<div class="section-label">💬 ${esc(a.name)}</div>`+thread(a,'owner')+box('owner',id)+'<button class="btn ghost block" style="margin-top:10px" onclick="xclear(\''+id+'\')">🗑 Clear Chat</button><button class="btn ghost block" style="margin-top:10px" onclick="renderAdminDashboard()">Back</button>';};
+window.xclear=function(id){if(!SESSION||SESSION.role!=='admin'||!confirm('هن شاگرد جي چيٽ ڊاهيون؟'))return;const a=ACCOUNTS.find(x=>x.id===id);a.gone=(a.gone||[]).concat((a.chat||[]).map(m=>m.d+'|'+m.f+'|'+m.t));a.chat=[];a.seen=0;saveAccounts();xochat(id);};
 window.xsend=function(who,id){const a=ACCOUNTS.find(x=>x.id===id),t=$('#cm').value.trim();if(!t)return;msg(a,who==='owner'?'owner':'cand',t);saveAccounts();who==='owner'?xochat(id):xchat();};
 const _ss=submitSignup;submitSignup=function(){const n=ACCOUNTS.length;_ss();if(ACCOUNTS.length>n){const a=ACCOUNTS[ACCOUNTS.length-1];a.active=false;a.fee='due';
 msg(a,'sys',`Welcome ${a.name}! 🎓\nYour account is created at ${TT}. Only the demo class (Day 1) is open until the owner activates your course.\nContact: ${OWNER_PHONE}`);saveAccounts();renderHome();}};
@@ -956,7 +933,7 @@ const st=t=>{tag.textContent=t;tag.style.background=/Synced/.test(t)?'#1d8348':/
 if(!FB.apiKey){st('☁ Sync not set up');return;}
 st('☁ Connecting…');
 const V='https://www.gstatic.com/firebasejs/10.12.2/',ld=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=j;document.head.appendChild(s);});
-(window.firebase?Promise.resolve():ld(V+'firebase-app-compat.js').then(()=>ld(V+'firebase-firestore-compat.js'))).then(start).catch(()=>st('☁ Offline (no internet)'));
+(window.firebase?Promise.resolve():ld(V+'firebase-app-compat.js').then(()=>ld(V+'firebase-firestore-compat.js')).then(()=>ld(V+'firebase-auth-compat.js'))).then(start).catch(()=>st('☁ Offline (no internet)'));
 function start(){
 firebase.initializeApp(FB);const db=firebase.firestore();try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{});}catch(e){}
 const col=db.collection('asf_accounts'),meta=db.doc('asf_meta/brand'),rm=db.doc('asf_meta/removed'),_sa=saveAccounts,last={},lastO={};
@@ -964,18 +941,20 @@ let tomb=new Set(),gotA=false,gotT=false;
 const clone=o=>JSON.parse(JSON.stringify(o)),sig=a=>JSON.stringify(Object.assign({},a,{u:0})),own=a=>[a.active,a.fee,a.password].join('|');
 function merge(l,r){const base=clone((r.u||0)>=(l.u||0)?r:l);const o=(r.ou||0)>=(l.ou||0)?r:l;
 base.active=o.active;base.fee=o.fee;base.password=o.password;const ouM=Math.max(l.ou||0,r.ou||0);if(ouM)base.ou=ouM;
-const seen=new Set(),chat=[];[].concat(l.chat||[],r.chat||[]).forEach(m=>{const k=m.d+'|'+m.f+'|'+m.t;if(!seen.has(k)){seen.add(k);chat.push(m);}});chat.sort((a,b)=>a.d<b.d?-1:1);base.chat=chat;
+const seen=new Set(),chat=[];[].concat(l.chat||[],r.chat||[]).forEach(m=>{const k=m.d+'|'+m.f+'|'+m.t;if(!seen.has(k)){seen.add(k);chat.push(m);}});chat.sort((a,b)=>a.d<b.d?-1:1);const gone=new Set([].concat(l.gone||[],r.gone||[]));if(gone.size)base.gone=[...gone];base.chat=chat.filter(m=>!gone.has(m.d+'|'+m.f+'|'+m.t));
 const ld=(l.progress&&l.progress.days)||{},rd=(r.progress&&r.progress.days)||{},days={};
 new Set(Object.keys(ld).concat(Object.keys(rd))).forEach(k=>{const a=ld[k],b=rd[k];days[k]=!a?b:!b?a:((a.finishedAt||'')>=(b.finishedAt||'')?a:b);});
 base.progress=Object.assign({},base.progress,{days});const sn=Math.max(l.seen||0,r.seen||0);if(sn)base.seen=sn;base.cl=1;return base;}
 ACCOUNTS.forEach(a=>{last[a.id]=a.cl?sig(a):undefined;lastO[a.id]=own(a);});
 const ready=()=>gotA&&gotT;
+const auth=firebase.auth(),OWNER='owner@jojo-asf.com';let me=null;
+const boss=()=>!!me&&me.email===OWNER;
 function push(){if(!ready())return;let dirty=false;
-ACCOUNTS.forEach(a=>{if(tomb.has(a.id))return;if(last[a.id]===sig(a))return;
+ACCOUNTS.forEach(a=>{if(tomb.has(a.id)||!a.uid||!me||(!boss()&&a.uid!==me.uid))return;if(last[a.id]===sig(a))return;
 if(own(a)!==lastO[a.id]){a.ou=Date.now();lastO[a.id]=own(a);}
 a.u=Date.now();last[a.id]=sig(a);dirty=true;
 col.doc(a.id).set(clean(a)).then(()=>{a.cl=1;last[a.id]=sig(a);_sa();st('☁ Synced');}).catch(()=>st('☁ Offline — will sync later'));});
-Object.keys(last).forEach(id=>{if(last[id]&&!ACCOUNTS.some(a=>a.id===id)){last[id]=null;tomb.add(id);col.doc(id).delete();rm.set({ids:firebase.firestore.FieldValue.arrayUnion(id)},{merge:true});}});
+Object.keys(last).forEach(id=>{if(boss()&&last[id]&&!ACCOUNTS.some(a=>a.id===id)){last[id]=null;tomb.add(id);col.doc(id).delete();rm.set({ids:firebase.firestore.FieldValue.arrayUnion(id)},{merge:true});}});
 if(dirty)_sa();}
 const clean=o=>JSON.parse(JSON.stringify(o));
 saveAccounts=function(){_sa();push();};
@@ -986,7 +965,7 @@ else if(document.getElementById('cm')){window.__oc?xochat(window.__oc):(a&&xchat
 rm.onSnapshot(d=>{const m=d.data()||{};tomb=new Set(m.ids||[]);let ch=false;
 for(let i=ACCOUNTS.length-1;i>=0;i--)if(tomb.has(ACCOUNTS[i].id)){last[ACCOUNTS[i].id]=null;ACCOUNTS.splice(i,1);ch=true;}
 gotT=true;if(ch){_sa();refresh();}push();},()=>{});
-col.onSnapshot(snap=>{let ch=false;const ids=new Set(),chg=snap.docChanges();
+const listen=q=>q.onSnapshot(snap=>{let ch=false;const ids=new Set(),chg=snap.docChanges();
 chg.forEach(c=>{const id=c.doc.id;ids.add(id);
 if(c.type==='removed'){const i=ACCOUNTS.findIndex(x=>x.id===id);if(i>=0){ACCOUNTS.splice(i,1);ch=true;}last[id]=null;return;}
 if(tomb.has(id))return;
@@ -995,8 +974,37 @@ if(i<0){ACCOUNTS.push(r);last[id]=sig(r);lastO[id]=own(r);ch=true;}
 else{const m=merge(ACCOUNTS[i],r),changed=sig(m)!==sig(ACCOUNTS[i]);ACCOUNTS[i]=m;lastO[id]=own(m);last[id]=sig(m)===sig(r)?sig(r):null;if(changed)ch=true;}});
 if(!gotA){gotA=true;for(let i=ACCOUNTS.length-1;i>=0;i--){const a=ACCOUNTS[i];if(a.cl&&!ids.has(a.id)){last[a.id]=null;ACCOUNTS.splice(i,1);ch=true;}}}
 if(ch){_sa();refresh();}push();st('☁ Synced');},e=>st('☁ '+(e&&e.code?e.code:'Offline')));
+const mail=async n=>'u'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n.trim().toLowerCase())))).slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')+'@jojo-asf.com';
+const val=id=>document.getElementById(id).value;
+const fail=e=>alert(e.code==='auth/email-already-in-use'?'This name already has a login. Add father name, or delete the old user in Firebase.':e.code&&/password|credential|user-not/.test(e.code)?'Incorrect name or password (new passwords need 6+ characters).':'Error: '+(e.code||e.message));
+let started=false;
+auth.onAuthStateChanged(u=>{me=u;if(!u){if(SESSION){SESSION=null;saveSession();renderAuth('login');}return;}
+if(!started){started=true;listen(boss()?col:col.where('uid','==',u.uid));}});
+submitCandidateLogin=async function(){try{const c=await auth.signInWithEmailAndPassword(await mail(val('liName')),val('liPass'));
+const s=await col.where('uid','==',c.user.uid).get();if(s.empty){await auth.signOut();return alert('Account not found. Contact the owner.');}
+const d=s.docs[0].data();d.cl=1;let a=ACCOUNTS.find(x=>x.id===d.id);if(!a){ACCOUNTS.push(d);a=d;last[a.id]=sig(a);lastO[a.id]=own(a);}
+SESSION={role:'candidate',id:a.id};saveSession();STATE=a.progress=a.progress||{days:{}};renderHome();}catch(e){fail(e);}};
+submitAdminLogin=async function(){if(val('adName').trim().toLowerCase()!==ADMIN_NAME.toLowerCase())return alert('Incorrect admin name.');
+try{await auth.signInWithEmailAndPassword(OWNER,val('adPass'));SESSION={role:'admin'};saveSession();renderAdminDashboard();}catch(e){fail(e);}};
+const signup=submitSignup;
+submitSignup=async function(){const name=val('suName').trim(),p=val('suPass');if(!name||p.length<6||p!==val('suPass2'))return alert('Enter name and matching passwords of 6+ characters.');
+try{const c=await auth.createUserWithEmailAndPassword(await mail(name),p),n=ACCOUNTS.length;signup();
+if(ACCOUNTS.length===n){await c.user.delete();return;}
+const a=ACCOUNTS[ACCOUNTS.length-1];a.uid=c.user.uid;delete a.password;saveAccounts();}catch(e){fail(e);}};
+// sign out also removes other people's data from this phone
+signOut=async function(){await auth.signOut();localStorage.removeItem(ACCOUNTS_KEY);localStorage.removeItem(SESSION_KEY);location.reload();};
+let side;
+const link=async(a,p)=>{side=side||firebase.initializeApp(FB,'side').auth();await side.setPersistence('none');
+const c=await side.createUserWithEmailAndPassword(await mail(a.name),p);a.uid=c.user.uid;delete a.password;a.u=Date.now();await col.doc(a.id).set(clean(a));await side.signOut();_sa();};
+window.xlink=async function(){const bad=[];for(const a of ACCOUNTS.filter(x=>!x.uid)){const old=a.password||'';const p=old.length>=6?old:prompt('6+ character password for '+a.name);
+if(!p)continue;try{await link(a,p);}catch(e){bad.push(a.name+': '+e.code);}}alert(bad.length?bad.join('\n'):'All accounts are secured.');renderAdminDashboard();};
+window.xpw=async function(id){const a=ACCOUNTS.find(x=>x.id===id);if(!confirm('First delete this user in Firebase → Authentication ('+await mail(a.name)+'). Done?'))return;
+const p=prompt('New password (6+) for '+a.name);if(p&&p.length>=6){try{await link(a,p);alert('Password changed');}catch(e){fail(e);}}};
+const dash=renderAdminDashboard;
+renderAdminDashboard=function(){dash();const n=boss()?ACCOUNTS.filter(x=>!x.uid).length:0;
+if(n)document.getElementById('app').insertAdjacentHTML('afterbegin','<button class="btn block" onclick="xlink()">🔐 Secure old accounts ('+n+')</button>');};
 meta.onSnapshot(d=>{const m=d.data()||{};let ch=false;const up={};['jojo_logo','jojo_sign'].forEach(k=>{const l=localStorage.getItem(k);if(m[k]){if(l!==m[k]){try{localStorage.setItem(k,m[k]);ch=true;}catch(e){}}}else if(l)up[k]=l;});
-if(Object.keys(up).length)meta.set(up,{merge:true});if(ch)refresh();});
+if(Object.keys(up).length)meta.set(up,{merge:true}).catch(()=>{});if(ch)refresh();});
 window.xup=function(k){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{localStorage.setItem(k,r.result);}catch(e){alert('Image too large');return;}meta.set({[k]:r.result},{merge:true});renderAdminDashboard();};r.readAsDataURL(f);};i.click();};
 const _o=window.xochat;window.xochat=function(id){window.__oc=id;_o(id);};
 const _x=window.xchat;window.xchat=function(){window.__oc=null;_x();};
@@ -1007,5 +1015,6 @@ const _ad=renderAdminDashboard;renderAdminDashboard=function(){window.__oc=null;
 }
 })();
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
